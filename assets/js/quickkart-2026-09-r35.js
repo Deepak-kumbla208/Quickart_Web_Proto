@@ -174,7 +174,6 @@
         </button>`).join("")}</section>`;
     }).join("");
     return `<div class="r35">
-      <div class="r35-home-bar"><label class="r35-search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" placeholder="Find a report" aria-label="Find a report" oninput="r35Find(this.value)"></label></div>
       <section class="r35-card r35-hero" aria-label="Yesterday">
         <div class="r35-hero-l">Yesterday, Sun 29 Nov</div>
         <div class="r35-hero-figs">
@@ -189,6 +188,14 @@
       <p class="r35-none" hidden>No report matches.</p>
     </div>`;
   }
+  // the search sits in the white top bar beside Viewing, so the page starts with yesterday's figures (the user: no empty band)
+  const shellBefore = window.viewAdminShell;
+  window.viewAdminShell = (...args) => {
+    const html = shellBefore(...args);
+    if (UI.adminTab !== "reports" || UI.r35.report) return html;
+    const search = `<label class="r35-search r35-top-search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" placeholder="Find a report" aria-label="Find a report" oninput="r35Find(this.value)"></label>`;
+    return html.includes('<label class="branch-scope">') ? html.replace('<label class="branch-scope">', () => `${search}<label class="branch-scope">`) : html.replace("</h1>", () => `</h1>${search}`);
+  };
   window.r35Find = (q) => {
     const s = String(q || "").trim().toLowerCase();
     let shown = 0;
@@ -635,8 +642,8 @@
   .r35 .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; }
   .r35 .btn svg, .r35 .link-btn svg { width: 16px; height: 16px; }
   /* A. home */
-  .r35-home-bar { display: flex; justify-content: flex-end; }
   .r35-search { display: inline-flex; align-items: center; gap: 8px; height: 40px; width: 300px; max-width: 100%; padding: 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-pill); }
+  .r35-top-search { margin-left: auto; height: 38px; width: 280px; }
   .r35-search svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
   .r35-search input { border: 0; outline: 0; background: transparent; font: inherit; font-size: 14.5px; width: 100%; color: var(--ink); }
   .r35-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 18px 22px; }
@@ -777,7 +784,7 @@
 })();
 
 WHATS_NEW.unshift({ area: "Round 35 — Reports (2026-11-30)", items: [
-  ["Reports home", "Yesterday's closing at the top (net sales, paid online, cash short, what is still open, and a button to the Day-end summary), then the 14 reports in five panels: Sales; Money and tax; Orders and delivery; Stock and purchases; Customers and offers. Find a report filters as you type; a report's description shows on hover. Wallet balance shows only to staff who see every store."],
+  ["Reports home", "Yesterday's closing at the top (net sales, paid online, cash short, what is still open, and a button to the Day-end summary), then the 14 reports in five panels: Sales; Money and tax; Orders and delivery; Stock and purchases; Customers and offers. Find a report (in the top bar, beside Viewing) filters as you type; a report's description shows on hover. Wallet balance shows only to staff who see every store."],
   ["One layout for every report", "‹ Reports, the title, Excel / CSV (the report's main table, every row; phones stay masked and every export is logged), the period (Today, Yesterday, This week, This month, Last month, This year, or Custom with From and To dates — at most 366 days, nothing after today; one dropdown on a phone), the store from Viewing at the top, Filters, the totals, then the report. Long lists come 20 rows at a time (50 or 100 to choose); the totals cover the whole period."],
   ["Sales summary", "The money statement — item sales, minus buy 1 get 1, combos, coupons and returns, = net sales, plus delivery and express, = total sales — net sales per day with a scale (weekends darker), and the table by day, week or month. Every amount with cents. A sale counts on its invoice date; a return is taken off on the day it is completed."],
   ["Day-end summary", "One closing sheet per store per day (‹ › to step back a day): sales, money in by method, cash on delivery, refunds, losses, discounts given, and what is still open — a failed refund, cash not handed in, orders not completed."],
