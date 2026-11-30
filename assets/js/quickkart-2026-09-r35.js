@@ -16,7 +16,7 @@
    A business day is midnight to midnight and a week starts on Monday (no settings). Sample figures throughout. */
 (function round35Reports() {
   if (!BRANCH_SCOPED_TABS.includes("reports")) BRANCH_SCOPED_TABS.push("reports");
-  UI.r35 = { report: null, preset: "month", group: "week", page: 1, per: 20, steps: [30, 60, 90], onlyDiff: false, day: 0, store: null };
+  UI.r35 = { report: null, preset: "month", group: "week", page: 1, per: 20, steps: [30, 60, 90], onlyDiff: false, day: 0, store: null, from: "2026-11-01", to: "2026-11-30" };
   State.fyStartMonth = loadLS("fyStartMonth", 4);
   if (!PERSIST_KEYS.includes("fyStartMonth")) PERSIST_KEYS.push("fyStartMonth");
 
@@ -101,14 +101,22 @@
       case "yesterday": return "Sun 29 Nov 2026";
       case "last": return "1 – 31 Oct 2026";
       case "year": return `1 ${MONTHS[m - 1].slice(0, 3)} ${m <= 11 ? 2026 : 2025} – 30 Nov 2026`;
-      case "custom": return UI.r35.report === "cod-cash" ? "Sat 28 – Sun 29 Nov 2026" : "Pick dates";
       default: return "1 – 30 Nov 2026";
     }
   };
+  /* Custom: two date boxes, From and To — business days in the shop's timezone, at most 366 days, never after today
+     (the prototype's today is 30 Nov 2026). The report keeps its sample figures whatever dates are picked. */
+  const TODAY = "2026-11-30";
+  const dayCount = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000) + 1;
+  const dateBoxes = () => `
+    <span class="r35-dates">
+      <label>From <input type="date" class="input" value="${UI.r35.from}" max="${TODAY}" data-action="r35-from"></label>
+      <label>To <input type="date" class="input" value="${UI.r35.to}" min="${UI.r35.from}" max="${TODAY}" data-action="r35-to"></label>
+    </span>`;
   const periodBar = () => `
     <div class="seg r35-period" role="group" aria-label="Period">${PRESETS.map(([id, l]) => `<button type="button" class="seg-btn ${UI.r35.preset === id ? "active" : ""}" aria-pressed="${UI.r35.preset === id}" data-action="r35-preset" data-v="${id}">${l}</button>`).join("")}</div>
     <select class="input r35-period-sel" aria-label="Period" data-action="r35-preset-sel">${PRESETS.map(([id, l]) => `<option value="${id}" ${UI.r35.preset === id ? "selected" : ""}>${l}</option>`).join("")}</select>
-    <span class="r35-range">${rangeLabel()}</span>`;
+    ${UI.r35.preset === "custom" ? dateBoxes() : `<span class="r35-range">${rangeLabel()}</span>`}`;
   const filtersBtn = (key) => (DEF[key].filters ? `<button type="button" class="btn btn-outline btn-sm" data-action="r35-filters" data-key="${key}">Filters</button>` : "");
 
   let exportDef = null; // what Excel / CSV downloads: the report's main table, every row
@@ -547,16 +555,26 @@
     return UI.r35.report && VIEWS[UI.r35.report] ? VIEWS[UI.r35.report]() : home();
   };
 
+  // the same rules the API applies (D167): an end on or after the start, at most 366 days, nothing after today
+  function setDates(from, to, el) {
+    const problem = !from || !to ? "Pick both dates" : to < from ? "The end date can’t be before the start date" : to > TODAY ? "A report can’t include days after today" : dayCount(from, to) > 366 ? "At most 366 days at a time" : "";
+    if (problem) { showToast(problem, "danger"); render(); return; }
+    UI.r35.from = from; UI.r35.to = to; UI.r35.page = 1;
+    render();
+  }
+
   Object.assign(Actions, {
     "r35-open"(el) {
       const k = el.dataset.report;
-      Object.assign(UI.r35, { report: k, page: 1, day: 0, preset: k === "cod-cash" ? "custom" : "month" });
+      Object.assign(UI.r35, { report: k, page: 1, day: 0, preset: k === "cod-cash" ? "custom" : "month" }, k === "cod-cash" ? { from: "2026-11-28", to: "2026-11-29" } : { from: "2026-11-01", to: "2026-11-30" });
       render();
       window.scrollTo(0, 0);
     },
     "r35-home"() { UI.r35.report = null; render(); },
     "r35-preset"(el) { UI.r35.preset = el.dataset.v; UI.r35.page = 1; render(); },
     "r35-preset-sel"(el) { UI.r35.preset = el.value; UI.r35.page = 1; render(); },
+    "r35-from"(el) { setDates(el.value, UI.r35.to, el); },
+    "r35-to"(el) { setDates(UI.r35.from, el.value, el); },
     "r35-group"(el) { UI.r35.group = el.dataset.v; render(); },
     "r35-page"(el) { UI.r35.page = Math.max(1, UI.r35.page + Number(el.dataset.v)); render(); },
     "r35-per"(el) { UI.r35.per = Number(el.value) || 20; UI.r35.page = 1; render(); },
@@ -650,6 +668,9 @@
   .r35-push { margin-left: auto; }
   .r35-range { font-weight: 800; font-size: 14px; white-space: nowrap; }
   .r35-period-sel { display: none; width: auto; }
+  .r35-dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .r35-dates label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+  .r35-dates input { width: auto; }
   .r35-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .r35-kpi { padding: 14px 16px; }
   .r35-kpi .v { font-size: 24px; font-weight: 800; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -757,7 +778,7 @@
 
 WHATS_NEW.unshift({ area: "Round 35 — Reports (2026-11-30)", items: [
   ["Reports home", "Yesterday's closing at the top (net sales, paid online, cash short, what is still open, and a button to the Day-end summary), then the 14 reports in five panels: Sales; Money and tax; Orders and delivery; Stock and purchases; Customers and offers. Find a report filters as you type; a report's description shows on hover. Wallet balance shows only to staff who see every store."],
-  ["One layout for every report", "‹ Reports, the title, Excel / CSV (the report's main table, every row; phones stay masked and every export is logged), the period (Today, Yesterday, This week, This month, Last month, This year, Custom — one dropdown on a phone), the store from Viewing at the top, Filters, the totals, then the report. Long lists come 20 rows at a time (50 or 100 to choose); the totals cover the whole period."],
+  ["One layout for every report", "‹ Reports, the title, Excel / CSV (the report's main table, every row; phones stay masked and every export is logged), the period (Today, Yesterday, This week, This month, Last month, This year, or Custom with From and To dates — at most 366 days, nothing after today; one dropdown on a phone), the store from Viewing at the top, Filters, the totals, then the report. Long lists come 20 rows at a time (50 or 100 to choose); the totals cover the whole period."],
   ["Sales summary", "The money statement — item sales, minus buy 1 get 1, combos, coupons and returns, = net sales, plus delivery and express, = total sales — net sales per day with a scale (weekends darker), and the table by day, week or month. Every amount with cents. A sale counts on its invoice date; a return is taken off on the day it is completed."],
   ["Day-end summary", "One closing sheet per store per day (‹ › to step back a day): sales, money in by method, cash on delivery, refunds, losses, discounts given, and what is still open — a failed refund, cash not handed in, orders not completed."],
   ["Cash on delivery", "Needs checking lists only the riders whose cash was short (or over), worst first, then one line for the rest; then every rider and day, with Only differences. Shortages and overs are never added together. The sample has shortages only."],
