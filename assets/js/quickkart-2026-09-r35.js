@@ -1,7 +1,7 @@
 /* Round 35 (2026-11-30): Reports — the admin's Reports screen (D167, design 21), built from the mockup agreed with the user.
    A. Reports home: yesterday's closing at the top, then the 14 reports in five panels (Sales; Money and tax; Orders and
-      delivery; Stock and purchases; Customers and offers). "Find a report" filters the list as you type; a report's
-      one-line description shows on hover.
+      delivery; Stock and purchases; Customers and offers). A report's one-line description shows on hover. No search
+      box (the user).
    B. One layout for every report: ‹ Reports, the title, Excel / CSV (phones stay masked, every export is logged), the
       period (Today … This year, Custom — one dropdown on a phone), the store from "Viewing" at the top, Filters, the
       totals, then the report. Long lists come 20 rows at a time (up to 100); the totals are for the whole period.
@@ -169,7 +169,7 @@
     const panels = GROUPS.map(([g, list]) => {
       const items = list.filter(([k]) => k !== "wallet" || seesEveryStore());
       return `<section class="r35-card r35-gp" aria-label="${g}"><h3>${g}</h3>${items.map(([k, t, d]) => `
-        <button type="button" class="r35-rl" data-action="r35-open" data-report="${k}" title="${esc(d)}" data-find="${esc(`${t} ${d}`.toLowerCase())}">
+        <button type="button" class="r35-rl" data-action="r35-open" data-report="${k}" title="${esc(d)}">
           <span class="r35-ico">${svg(ICON[k])}</span><span class="r35-rl-t">${t}${k === "gst" ? ' <span class="r35-flag draft">Draft</span>' : ""}</span><span class="r35-go">${svg(CHEV_R)}</span>
         </button>`).join("")}</section>`;
     }).join("");
@@ -185,30 +185,8 @@
         <button type="button" class="btn btn-primary r35-hero-btn" data-action="r35-open" data-report="day-end">Day-end summary ${svg(CHEV_R)}</button>
       </section>
       <div class="r35-groups">${panels}</div>
-      <p class="r35-none" hidden>No report matches.</p>
     </div>`;
   }
-  // the search sits in the white top bar beside Viewing, so the page starts with yesterday's figures (the user: no empty band)
-  const shellBefore = window.viewAdminShell;
-  window.viewAdminShell = (...args) => {
-    const html = shellBefore(...args);
-    if (UI.adminTab !== "reports" || UI.r35.report) return html;
-    const search = `<label class="r35-search r35-top-search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" placeholder="Find a report" aria-label="Find a report" oninput="r35Find(this.value)"></label>`;
-    return html.includes('<label class="branch-scope">') ? html.replace('<label class="branch-scope">', () => `${search}<label class="branch-scope">`) : html.replace("</h1>", () => `</h1>${search}`);
-  };
-  window.r35Find = (q) => {
-    const s = String(q || "").trim().toLowerCase();
-    let shown = 0;
-    document.querySelectorAll(".r35-gp").forEach((gp) => {
-      let n = 0;
-      gp.querySelectorAll(".r35-rl").forEach((b) => { const ok = !s || b.dataset.find.includes(s); b.hidden = !ok; if (ok) n += 1; });
-      gp.hidden = n === 0;
-      shown += n;
-    });
-    const none = document.querySelector(".r35-none");
-    if (none) none.hidden = shown > 0;
-  };
-
   /* ---------------- C. Sales summary ---------------- */
   const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   function salesSummary() {
@@ -642,10 +620,6 @@
   .r35 .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; }
   .r35 .btn svg, .r35 .link-btn svg { width: 16px; height: 16px; }
   /* A. home */
-  .r35-search { display: inline-flex; align-items: center; gap: 8px; height: 40px; width: 300px; max-width: 100%; padding: 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-pill); }
-  .r35-top-search { margin-left: auto; height: 38px; width: 280px; }
-  .r35-search svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
-  .r35-search input { border: 0; outline: 0; background: transparent; font: inherit; font-size: 14.5px; width: 100%; color: var(--ink); }
   .r35-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 18px 22px; }
   .r35-hero-l { flex: 1 1 180px; font-weight: 800; font-size: 15px; }
   .r35-hero-figs { flex: 999 1 520px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }
@@ -664,7 +638,6 @@
   .r35-ico svg { width: 18px; height: 18px; }
   .r35-go { color: var(--muted); display: inline-flex; }
   .r35-go svg { width: 16px; height: 16px; }
-  .r35-none { color: var(--muted); margin: 0; }
   /* B. the shared layout */
   .r35-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
   .r35-crumb { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -770,7 +743,6 @@
     .r35-period-sel { display: inline-block; }
     .r35-open-row { grid-template-columns: minmax(0, 1fr); }
     .r35-open-row > :last-child { justify-self: start; }
-    .r35-search { width: 100%; }
     .r35-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .r35-kpi { padding: 12px; }
     .r35-kpi .v { font-size: 18px; }
@@ -784,7 +756,7 @@
 })();
 
 WHATS_NEW.unshift({ area: "Round 35 — Reports (2026-11-30)", items: [
-  ["Reports home", "Yesterday's closing at the top (net sales, paid online, cash short, what is still open, and a button to the Day-end summary), then the 14 reports in five panels: Sales; Money and tax; Orders and delivery; Stock and purchases; Customers and offers. Find a report (in the top bar, beside Viewing) filters as you type; a report's description shows on hover. Wallet balance shows only to staff who see every store."],
+  ["Reports home", "Yesterday's closing at the top (net sales, paid online, cash short, what is still open, and a button to the Day-end summary), then the 14 reports in five panels: Sales; Money and tax; Orders and delivery; Stock and purchases; Customers and offers. A report's description shows on hover. Wallet balance shows only to staff who see every store."],
   ["One layout for every report", "‹ Reports, the title, Excel / CSV (the report's main table, every row; phones stay masked and every export is logged), the period (Today, Yesterday, This week, This month, Last month, This year, or Custom with From and To dates — at most 366 days, nothing after today; one dropdown on a phone), the store from Viewing at the top, Filters, the totals, then the report. Long lists come 20 rows at a time (50 or 100 to choose); the totals cover the whole period."],
   ["Sales summary", "The money statement — item sales, minus buy 1 get 1, combos, coupons and returns, = net sales, plus delivery and express, = total sales — net sales per day with a scale (weekends darker), and the table by day, week or month. Every amount with cents. A sale counts on its invoice date; a return is taken off on the day it is completed."],
   ["Day-end summary", "One closing sheet per store per day (‹ › to step back a day): sales, money in by method, cash on delivery, refunds, losses, discounts given, and what is still open — a failed refund, cash not handed in, orders not completed."],
