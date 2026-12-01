@@ -855,7 +855,7 @@
         : m.kind === "message"
           ? `
     <div class="field-label">Send by * <span class="qk-muted small">(any of them)</span></div>
-    <div class="stock-toggle-lg" style="gap:14px;margin-bottom:8px">${["Push", "SMS", "Email"].map((ch) => `<label><input type="checkbox" name="channels" value="${ch}" ${channelOn(ch.toLowerCase()) ? "" : "disabled"} /> ${ch}</label>`).join(" ")}</div>
+    <div class="stock-toggle-lg" style="gap:14px;margin-bottom:8px">${["Push", "SMS", "Email"].map((ch) => `<label${ch === "SMS" ? ` title="By SMS the customer gets one fixed line: “${esc((State.companyProfile && State.companyProfile.tradingAs) || "MyShopza")}: we have a message for you about your account or order. Please contact us.” Your text goes by push and email."` : ""}><input type="checkbox" name="channels" value="${ch}" ${channelOn(ch.toLowerCase()) ? "" : "disabled"} /> ${ch}${ch === "SMS" ? " <span class=\"qk-muted small\">ⓘ</span>" : ""}</label>`).join(" ")}</div>
     <label class="field"><span class="field-label">Message * (3–480 characters)</span><textarea class="input" name="text" rows="3" minlength="3" maxlength="480" required placeholder="e.g. Sorry, your order is running 15 minutes late."></textarea></label>
     <div class="qk-muted small">One-off service messages, in the shop's own "Message from the store" wording. A way ${esc(c.name)} cannot be reached on (no email on file, no device) is skipped. Limits per day: <b>${MESSAGES_PER_CUSTOMER_DAY - sentToday(c.key)}</b> more to ${esc(c.name)}, <b>${MESSAGES_PER_STAFF_DAY - sentByMeToday()}</b> more from you.</div>`
           : m.kind === "block"
